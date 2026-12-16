@@ -1,0 +1,43 @@
+#cloud-config
+# First-boot configuration for the "fathomline-expert-telemetrycache"
+# CTF VM (Fathomline series). Native build -- a real redis-server
+# instance ("Telemetry Cache") left reachable on the network with no
+# requirepass and protected-mode disabled, exploited via the classic
+# unauthenticated-Redis RCE (CONFIG SET dir/dbfilename + SAVE to drop
+# an SSH authorized_keys file). This file only establishes accounts,
+# packages, and SSH policy; vm/scripts/remote-provision.sh (run over
+# SSH) deploys the actual challenge.
+
+hostname: fathomline-telemetrycache
+manage_etc_hosts: true
+
+users:
+  - name: ctfbuilder
+    gecos: "CTF build/maintenance account (instructor-only, key-based)"
+    groups: [sudo]
+    sudo: ["ALL=(ALL) NOPASSWD:ALL"]
+    shell: /bin/bash
+    lock_passwd: true
+    ssh_authorized_keys:
+      - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPTHsKOwEkLhK3go5ctif6EKDoW0Nvn0YMWD7Y+IsyGS ctf-instructor-build-key"
+
+chpasswd:
+  expire: false
+
+ssh_pwauth: false
+disable_root: true
+
+package_update: true
+package_upgrade: false
+packages:
+  - redis-server
+  - openssh-server
+  - sudo
+  - gawk
+  - procps
+  - python3
+  - python3-pip
+  - python3-venv
+
+runcmd:
+  - [bash, -c, "echo 'cloud-init base config applied' > /var/log/ctf-cloudinit.log"]
